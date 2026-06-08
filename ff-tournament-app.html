@@ -1,0 +1,2632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>FF Tournament</title>
+<style>
+  /* ══════════════════════════════════════
+     RESET & BASE
+  ══════════════════════════════════════ */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #000000;
+    --bg2: #1C1C1E;
+    --bg3: #2C2C2E;
+    --bg4: #3A3A3C;
+    --accent: #FF6B00;
+    --accent2: #FF8C00;
+    --gold: #FFD60A;
+    --text: #FFFFFF;
+    --text2: #8E8E93;
+    --text3: #48484A;
+    --success: #30D158;
+    --error: #FF453A;
+    --info: #0A84FF;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --safe-top: env(safe-area-inset-top, 44px);
+    --safe-bottom: env(safe-area-inset-bottom, 34px);
+  }
+  html, body {
+    height: 100%; width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', BlinkMacSystemFont, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  #app {
+    width: 100%;
+    max-width: 430px;
+    height: 100dvh;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  /* ══════════════════════════════════════
+     SCREENS
+  ══════════════════════════════════════ */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.35s ease;
+  }
+  .screen.active { display: flex; }
+  .screen.slide-in { animation: slideIn 0.35s cubic-bezier(0.25,0.46,0.45,0.94) forwards; }
+  .screen.slide-out { animation: slideOut 0.35s cubic-bezier(0.25,0.46,0.45,0.94) forwards; }
+  @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  @keyframes slideOut { from { transform: translateX(0); } to { transform: translateX(-30%); opacity: 0; } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes scaleIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+  /* ══════════════════════════════════════
+     SCROLL AREA
+  ══════════════════════════════════════ */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* ══════════════════════════════════════
+     BOTTOM TAB BAR
+  ══════════════════════════════════════ */
+  .tab-bar {
+    position: relative;
+    background: rgba(28,28,30,0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 0.5px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-around;
+    padding: 8px 0 0;
+    padding-bottom: calc(8px + var(--safe-bottom));
+    flex-shrink: 0;
+  }
+  .tab-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 0 4px;
+    cursor: pointer;
+    min-height: 44px;
+    transition: transform 0.15s ease;
+    position: relative;
+  }
+  .tab-item:active { transform: scale(0.9); }
+  .tab-icon {
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    font-size: 20px;
+  }
+  .tab-label {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text2);
+    transition: color 0.2s;
+  }
+  .tab-item.active .tab-label { color: var(--accent); }
+  .tab-item.active .tab-icon { transform: scale(1.1); }
+  .tab-badge {
+    position: absolute;
+    top: -2px; right: 12px;
+    background: var(--error);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--bg2);
+  }
+
+  /* ══════════════════════════════════════
+     TOP NAV
+  ══════════════════════════════════════ */
+  .top-nav {
+    padding: calc(var(--safe-top) + 8px) 20px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+  .top-nav h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .icon-btn {
+    width: 36px; height: 36px;
+    background: var(--bg3);
+    border-radius: 50%;
+    border: none;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 17px;
+    transition: transform 0.15s ease, background 0.15s;
+    position: relative;
+  }
+  .icon-btn:active { transform: scale(0.88); background: var(--bg4); }
+
+  /* ══════════════════════════════════════
+     CARDS
+  ══════════════════════════════════════ */
+  .card {
+    background: var(--bg3);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin: 0 16px 12px;
+  }
+  .card-inset {
+    background: var(--bg2);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+
+  /* ══════════════════════════════════════
+     INPUTS
+  ══════════════════════════════════════ */
+  .input-group {
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    border: 1px solid transparent;
+    transition: border-color 0.2s;
+  }
+  .input-group:focus-within { border-color: var(--accent); }
+  .input-group input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 16px;
+    font-family: inherit;
+    padding: 14px 0;
+    min-width: 0;
+  }
+  .input-group input::placeholder { color: var(--text2); }
+  .input-group .input-icon { color: var(--text2); font-size: 16px; flex-shrink: 0; }
+  .input-toggle { background: none; border: none; color: var(--text2); cursor: pointer; font-size: 14px; padding: 4px; }
+
+  /* ══════════════════════════════════════
+     BUTTONS
+  ══════════════════════════════════════ */
+  .btn {
+    width: 100%;
+    padding: 15px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 50px;
+  }
+  .btn:active { transform: scale(0.96); opacity: 0.85; }
+  .btn:disabled { opacity: 0.4; pointer-events: none; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+  .btn-secondary {
+    background: var(--bg3);
+    color: var(--text);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--accent);
+    font-size: 15px;
+  }
+  .btn-danger {
+    background: rgba(255,69,58,0.15);
+    color: var(--error);
+  }
+  .btn-success {
+    background: rgba(48,209,88,0.15);
+    color: var(--success);
+  }
+  .btn-sm {
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+    width: auto;
+    min-height: 36px;
+  }
+
+  /* ══════════════════════════════════════
+     TOAST
+  ══════════════════════════════════════ */
+  #toast-container {
+    position: fixed;
+    top: calc(var(--safe-top) + 10px);
+    left: 50%; transform: translateX(-50%);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+    max-width: 380px;
+    width: calc(100% - 32px);
+  }
+  .toast {
+    background: rgba(44,44,46,0.95);
+    backdrop-filter: blur(20px);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    display: flex; align-items: center; gap: 10px;
+    border-left: 3px solid var(--accent);
+    animation: fadeInUp 0.3s ease forwards;
+    pointer-events: all;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  .toast.success { border-color: var(--success); }
+  .toast.error { border-color: var(--error); }
+  .toast.info { border-color: var(--info); }
+  .toast.hide { animation: fadeIn 0.2s ease reverse forwards; }
+
+  /* ══════════════════════════════════════
+     MODAL / BOTTOM SHEET
+  ══════════════════════════════════════ */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 500;
+    display: none;
+    align-items: flex-end;
+  }
+  .overlay.active { display: flex; }
+  .bottom-sheet {
+    background: var(--bg2);
+    border-radius: 20px 20px 0 0;
+    padding: 8px 0 0;
+    width: 100%;
+    max-height: 92dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    animation: sheetUp 0.35s cubic-bezier(0.25,0.46,0.45,0.94) forwards;
+  }
+  .bottom-sheet::-webkit-scrollbar { display: none; }
+  @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .sheet-handle {
+    width: 36px; height: 4px;
+    background: var(--bg4);
+    border-radius: 2px;
+    margin: 0 auto 16px;
+  }
+  .sheet-content { padding: 0 20px calc(var(--safe-bottom) + 20px); }
+
+  /* ══════════════════════════════════════
+     FULL MODAL
+  ══════════════════════════════════════ */
+  .full-modal {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 600;
+    display: none;
+    flex-direction: column;
+    animation: slideIn 0.3s ease;
+  }
+  .full-modal.active { display: flex; }
+  .modal-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: calc(var(--safe-top) + 8px) 20px 12px;
+    border-bottom: 0.5px solid rgba(255,255,255,0.1);
+    flex-shrink: 0;
+  }
+  .modal-header h2 { font-size: 18px; font-weight: 700; flex: 1; }
+  .back-btn {
+    background: none; border: none; color: var(--accent);
+    font-size: 15px; font-weight: 500;
+    cursor: pointer; padding: 4px 0;
+    display: flex; align-items: center; gap: 4px;
+    min-height: 44px;
+  }
+
+  /* ══════════════════════════════════════
+     SPLASH SCREEN
+  ══════════════════════════════════════ */
+  #screen-splash {
+    background: #000;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+  .splash-logo {
+    width: 100px; height: 100px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 26px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 52px;
+    box-shadow: 0 20px 60px rgba(255,107,0,0.4);
+    animation: scaleIn 0.6s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  .splash-title {
+    font-size: 32px; font-weight: 800;
+    letter-spacing: -0.5px;
+    animation: fadeInUp 0.5s ease 0.3s both;
+  }
+  .splash-title span { color: var(--accent); }
+  .splash-sub {
+    font-size: 14px; color: var(--text2);
+    animation: fadeInUp 0.5s ease 0.5s both;
+  }
+  .splash-loader {
+    display: flex; gap: 6px;
+    animation: fadeInUp 0.5s ease 0.7s both;
+  }
+  .splash-dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 1.2s ease infinite;
+  }
+  .splash-dot:nth-child(2) { animation-delay: 0.2s; }
+  .splash-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  /* ══════════════════════════════════════
+     AUTH SCREENS
+  ══════════════════════════════════════ */
+  #screen-login, #screen-register {
+    background: var(--bg);
+  }
+  .auth-scroll { flex: 1; overflow-y: auto; scrollbar-width: none; padding-bottom: 40px; }
+  .auth-scroll::-webkit-scrollbar { display: none; }
+  .auth-header {
+    padding: calc(var(--safe-top) + 20px) 24px 24px;
+    text-align: center;
+  }
+  .auth-logo {
+    width: 70px; height: 70px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    margin: 0 auto 16px;
+    box-shadow: 0 10px 40px rgba(255,107,0,0.3);
+  }
+  .auth-header h2 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+  .auth-header p { font-size: 14px; color: var(--text2); }
+  .auth-form { padding: 0 24px; }
+  .auth-label {
+    font-size: 13px; font-weight: 600;
+    color: var(--text2); text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px; margin-top: 4px;
+    display: block;
+  }
+  .auth-divider {
+    text-align: center; margin: 16px 0;
+    color: var(--text2); font-size: 14px;
+  }
+
+  /* ══════════════════════════════════════
+     HOME SCREEN
+  ══════════════════════════════════════ */
+  .home-header {
+    padding: calc(var(--safe-top) + 8px) 20px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .greeting-text { font-size: 22px; font-weight: 700; }
+  .greeting-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .wallet-preview {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--bg3);
+    border-radius: 20px;
+    padding: 6px 12px 6px 8px;
+  }
+  .wallet-preview span:first-child { font-size: 14px; }
+  .wallet-preview span:last-child { font-size: 14px; font-weight: 600; color: var(--gold); }
+
+  /* Banner Slider */
+  .banner-slider {
+    margin: 8px 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .banner-track {
+    display: flex;
+    transition: transform 0.4s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  .banner-slide {
+    min-width: 100%;
+    padding: 0 16px;
+  }
+  .banner-img {
+    width: 100%;
+    height: 160px;
+    border-radius: var(--radius);
+    object-fit: cover;
+    background: var(--bg3);
+    display: block;
+  }
+  .banner-dots {
+    display: flex; justify-content: center; gap: 5px;
+    margin-top: 8px;
+  }
+  .banner-dot {
+    height: 4px; border-radius: 2px;
+    background: var(--bg4);
+    transition: all 0.3s;
+    width: 8px;
+  }
+  .banner-dot.active { background: var(--accent); width: 20px; }
+  .banner-empty {
+    height: 160px; margin: 0 16px;
+    border-radius: var(--radius);
+    background: var(--bg3);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 8px;
+    color: var(--text2);
+  }
+
+  /* Section Headers */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px 10px;
+  }
+  .section-title { font-size: 18px; font-weight: 700; }
+  .section-link { font-size: 14px; color: var(--accent); font-weight: 500; }
+
+  /* Mode Chips */
+  .mode-scroll {
+    overflow-x: auto; scrollbar-width: none;
+    padding: 0 16px 4px;
+    display: flex; gap: 8px;
+  }
+  .mode-scroll::-webkit-scrollbar { display: none; }
+  .mode-chip {
+    flex-shrink: 0;
+    padding: 7px 14px;
+    border-radius: 20px;
+    background: var(--bg3);
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    color: var(--text2);
+    min-height: 36px;
+    display: flex; align-items: center;
+  }
+  .mode-chip.active {
+    background: rgba(255,107,0,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Quick Stats */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; margin: 0 16px 16px;
+  }
+  .stat-card {
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 700; color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--text2); margin-top: 3px; }
+
+  /* ══════════════════════════════════════
+     TOURNAMENT CARDS
+  ══════════════════════════════════════ */
+  .filter-tabs {
+    display: flex; gap: 0;
+    margin: 0 16px 12px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+  }
+  .filter-tab {
+    flex: 1; padding: 8px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-size: 13px; font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-height: 36px;
+  }
+  .filter-tab.active {
+    background: var(--bg4);
+    color: var(--text);
+  }
+
+  .tournament-card {
+    background: var(--bg3);
+    border-radius: var(--radius);
+    margin: 0 16px 12px;
+    overflow: hidden;
+    animation: fadeInUp 0.3s ease both;
+  }
+  .tournament-banner {
+    width: 100%; height: 130px;
+    object-fit: cover;
+    background: var(--bg4);
+    display: block;
+  }
+  .tournament-banner-placeholder {
+    width: 100%; height: 130px;
+    background: linear-gradient(135deg, var(--bg4), var(--bg3));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px;
+  }
+  .tournament-body { padding: 12px; }
+  .tournament-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .tournament-meta {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 10px;
+  }
+  .badge {
+    font-size: 11px; font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .badge-mode { background: rgba(255,107,0,0.15); color: var(--accent); }
+  .badge-map { background: rgba(10,132,255,0.15); color: var(--info); }
+  .badge-upcoming { background: rgba(255,214,10,0.15); color: var(--gold); }
+  .badge-ongoing { background: rgba(48,209,88,0.15); color: var(--success); }
+  .badge-completed { background: rgba(142,142,147,0.15); color: var(--text2); }
+  .badge-free { background: rgba(48,209,88,0.15); color: var(--success); }
+  .badge-paid { background: rgba(255,107,0,0.15); color: var(--accent); }
+
+  .tournament-info {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; margin-bottom: 10px;
+  }
+  .info-item { }
+  .info-label { font-size: 11px; color: var(--text2); }
+  .info-val { font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .info-val.gold { color: var(--gold); }
+  .info-val.green { color: var(--success); }
+
+  .slots-bar {
+    background: var(--bg4);
+    border-radius: 3px;
+    height: 5px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .slots-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+  .slots-text { font-size: 11px; color: var(--text2); margin-bottom: 10px; }
+
+  .card-actions { display: flex; gap: 8px; }
+  .card-actions .btn { flex: 1; }
+
+  /* ══════════════════════════════════════
+     WALLET SCREEN
+  ══════════════════════════════════════ */
+  .wallet-card {
+    margin: 12px 16px;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border-radius: 20px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255,107,0,0.2);
+  }
+  .wallet-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 140px; height: 140px;
+    background: radial-gradient(circle, rgba(255,107,0,0.2), transparent);
+    pointer-events: none;
+  }
+  .wallet-balance-label { font-size: 13px; color: var(--text2); margin-bottom: 6px; }
+  .wallet-balance-val {
+    font-size: 42px; font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, #fff, var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .wallet-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .wallet-action-btn {
+    flex: 1; padding: 10px;
+    border-radius: 10px;
+    border: none;
+    font-size: 13px; font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+  .wallet-action-btn:active { transform: scale(0.95); opacity: 0.8; }
+  .wallet-action-btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .wallet-action-btn.secondary { background: var(--bg3); color: var(--text); }
+
+  .tx-tabs { display: flex; padding: 0 16px; gap: 16px; margin-bottom: 8px; }
+  .tx-tab {
+    font-size: 14px; font-weight: 600;
+    color: var(--text2);
+    padding-bottom: 8px;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-height: 44px;
+    display: flex; align-items: center;
+  }
+  .tx-tab.active { color: var(--accent); border-color: var(--accent); }
+
+  .tx-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 0.5px solid rgba(255,255,255,0.06);
+    animation: fadeInUp 0.2s ease both;
+  }
+  .tx-icon {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .tx-icon.prize { background: rgba(48,209,88,0.15); }
+  .tx-icon.withdraw { background: rgba(255,107,0,0.15); }
+  .tx-info { flex: 1; min-width: 0; }
+  .tx-name { font-size: 14px; font-weight: 600; }
+  .tx-date { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .tx-amount { font-size: 16px; font-weight: 700; }
+  .tx-amount.credit { color: var(--success); }
+  .tx-amount.debit { color: var(--error); }
+
+  /* ══════════════════════════════════════
+     LEADERBOARD
+  ══════════════════════════════════════ */
+  .podium {
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: 8px; padding: 20px 16px 0;
+  }
+  .podium-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    animation: fadeInUp 0.4s ease both;
+  }
+  .podium-item:nth-child(1) { animation-delay: 0.1s; }
+  .podium-item:nth-child(2) { animation-delay: 0s; }
+  .podium-item:nth-child(3) { animation-delay: 0.2s; }
+  .podium-crown { font-size: 22px; }
+  .podium-avatar {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--gold));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; color: #000;
+    border: 2px solid transparent;
+  }
+  .podium-avatar.first { width: 64px; height: 64px; font-size: 24px; border-color: var(--gold); box-shadow: 0 0 20px rgba(255,214,10,0.4); }
+  .podium-avatar.second { border-color: #C0C0C0; }
+  .podium-avatar.third { border-color: #CD7F32; }
+  .podium-name { font-size: 12px; font-weight: 600; text-align: center; }
+  .podium-earn { font-size: 12px; color: var(--gold); font-weight: 700; }
+  .podium-base {
+    width: 100%; border-radius: 8px 8px 0 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; color: rgba(255,255,255,0.3);
+    padding: 10px 0;
+  }
+  .podium-base.first { background: rgba(255,214,10,0.15); height: 70px; }
+  .podium-base.second { background: rgba(192,192,192,0.1); height: 55px; }
+  .podium-base.third { background: rgba(205,127,50,0.1); height: 42px; }
+
+  .lb-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 20px;
+    border-bottom: 0.5px solid rgba(255,255,255,0.06);
+    animation: fadeInUp 0.2s ease both;
+  }
+  .lb-item.me { background: rgba(255,107,0,0.08); }
+  .lb-rank { font-size: 14px; font-weight: 700; color: var(--text2); width: 28px; text-align: center; }
+  .lb-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--bg4), var(--bg3));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: var(--accent);
+    flex-shrink: 0;
+  }
+  .lb-info { flex: 1; }
+  .lb-name { font-size: 14px; font-weight: 600; }
+  .lb-uid { font-size: 12px; color: var(--text2); }
+  .lb-earn { font-size: 15px; font-weight: 700; color: var(--gold); }
+
+  /* ══════════════════════════════════════
+     PROFILE SCREEN
+  ══════════════════════════════════════ */
+  .profile-header {
+    padding: calc(var(--safe-top) + 8px) 20px 24px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .profile-avatar {
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--gold));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 700; color: #000;
+    box-shadow: 0 8px 30px rgba(255,107,0,0.3);
+  }
+  .profile-name { font-size: 22px; font-weight: 700; }
+  .profile-uid { font-size: 13px; color: var(--text2); }
+  .profile-earn {
+    background: rgba(255,214,10,0.15);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 13px; font-weight: 600; color: var(--gold);
+  }
+
+  .settings-group { margin: 0 16px 20px; }
+  .settings-label {
+    font-size: 12px; font-weight: 600;
+    color: var(--text2); text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0 4px 6px;
+  }
+  .settings-card { background: var(--bg3); border-radius: var(--radius); overflow: hidden; }
+  .settings-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 0.5px solid rgba(255,255,255,0.06);
+    cursor: pointer;
+    transition: background 0.15s;
+    min-height: 52px;
+  }
+  .settings-item:last-child { border-bottom: none; }
+  .settings-item:active { background: var(--bg4); }
+  .settings-icon { font-size: 20px; width: 28px; text-align: center; flex-shrink: 0; }
+  .settings-text { flex: 1; font-size: 15px; font-weight: 500; }
+  .settings-arrow { color: var(--text2); font-size: 12px; }
+  .settings-item.danger .settings-text { color: var(--error); }
+
+  /* Toggle */
+  .toggle {
+    width: 44px; height: 26px;
+    background: var(--bg4);
+    border-radius: 13px;
+    position: relative;
+    transition: background 0.2s;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--success); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 20px; height: 20px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s cubic-bezier(0.25,0.46,0.45,0.94);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+  .toggle.on::after { transform: translateX(18px); }
+
+  /* ══════════════════════════════════════
+     MY MATCHES
+  ══════════════════════════════════════ */
+  .match-card {
+    background: var(--bg3);
+    border-radius: var(--radius);
+    margin: 0 16px 12px;
+    padding: 14px;
+    animation: fadeInUp 0.3s ease both;
+  }
+  .match-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .match-name { font-size: 15px; font-weight: 700; }
+  .status-pill {
+    font-size: 11px; font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .status-pending { background: rgba(255,214,10,0.15); color: var(--gold); }
+  .status-confirmed { background: rgba(48,209,88,0.15); color: var(--success); }
+  .status-ongoing { background: rgba(10,132,255,0.15); color: var(--info); }
+  .status-completed { background: rgba(142,142,147,0.15); color: var(--text2); }
+
+  .room-info {
+    background: var(--bg2);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+  .room-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .room-row:last-child { margin-bottom: 0; }
+  .room-label { font-size: 12px; color: var(--text2); }
+  .room-val { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .copy-btn {
+    background: var(--bg4);
+    border: none;
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    font-family: inherit;
+  }
+  .copy-btn:active { opacity: 0.6; }
+
+  /* ══════════════════════════════════════
+     NOTIFICATIONS
+  ══════════════════════════════════════ */
+  .notif-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 0.5px solid rgba(255,255,255,0.06);
+    animation: fadeInUp 0.2s ease both;
+  }
+  .notif-item.unread { background: rgba(255,107,0,0.04); }
+  .notif-icon {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: var(--bg3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .notif-content { flex: 1; }
+  .notif-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .notif-body { font-size: 13px; color: var(--text2); line-height: 1.4; }
+  .notif-time { font-size: 11px; color: var(--text3); margin-top: 3px; }
+  .unread-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+
+  /* ══════════════════════════════════════
+     EMPTY STATE
+  ══════════════════════════════════════ */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 12px;
+    padding: 60px 32px;
+    text-align: center;
+  }
+  .empty-icon { font-size: 52px; opacity: 0.5; }
+  .empty-title { font-size: 17px; font-weight: 600; }
+  .empty-sub { font-size: 14px; color: var(--text2); line-height: 1.5; }
+
+  /* ══════════════════════════════════════
+     LOADING
+  ══════════════════════════════════════ */
+  .spinner {
+    width: 24px; height: 24px;
+    border: 2.5px solid rgba(255,255,255,0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  .loading-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 400;
+    backdrop-filter: blur(4px);
+  }
+  .skeleton {
+    background: linear-gradient(90deg, var(--bg3) 0%, var(--bg4) 50%, var(--bg3) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8px;
+  }
+
+  /* ══════════════════════════════════════
+     TOURNAMENT DETAIL MODAL
+  ══════════════════════════════════════ */
+  .detail-banner {
+    width: 100%; height: 200px;
+    object-fit: cover;
+    background: var(--bg3);
+    display: block;
+  }
+  .detail-banner-placeholder {
+    width: 100%; height: 200px;
+    background: linear-gradient(135deg, var(--bg3), var(--bg4));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 60px;
+  }
+  .detail-content { padding: 16px 20px; }
+  .detail-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  .detail-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; margin: 16px 0;
+  }
+  .detail-item {
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+  }
+  .detail-item-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .detail-item-val { font-size: 16px; font-weight: 700; }
+  .rules-list { background: var(--bg3); border-radius: var(--radius-sm); padding: 12px 16px; }
+  .rule-item { display: flex; gap: 8px; padding: 5px 0; font-size: 14px; color: var(--text2); border-bottom: 0.5px solid rgba(255,255,255,0.05); }
+  .rule-item:last-child { border-bottom: none; }
+  .rule-num { color: var(--accent); font-weight: 700; flex-shrink: 0; }
+
+  /* Payment Sheet */
+  .payment-method-row {
+    display: flex; gap: 10px; margin-bottom: 12px;
+  }
+  .pay-method-chip {
+    flex: 1; padding: 10px;
+    border-radius: 10px;
+    border: 2px solid var(--bg4);
+    background: var(--bg3);
+    color: var(--text);
+    font-size: 14px; font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .pay-method-chip.active { border-color: var(--accent); background: rgba(255,107,0,0.1); color: var(--accent); }
+
+  /* Confirm Dialog */
+  .confirm-dialog {
+    position: fixed; inset: 0;
+    z-index: 700;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 32px;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+  }
+  .confirm-dialog.active { display: flex; }
+  .confirm-box {
+    background: var(--bg2);
+    border-radius: 20px;
+    padding: 24px;
+    width: 100%;
+    max-width: 320px;
+    animation: scaleIn 0.25s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+  .confirm-title { font-size: 17px; font-weight: 700; text-align: center; margin-bottom: 8px; }
+  .confirm-body { font-size: 14px; color: var(--text2); text-align: center; margin-bottom: 20px; line-height: 1.5; }
+  .confirm-actions { display: flex; gap: 10px; }
+
+  /* ══════════════════════════════════════
+     MISC
+  ══════════════════════════════════════ */
+  .divider { height: 0.5px; background: rgba(255,255,255,0.08); margin: 8px 0; }
+  .row { display: flex; align-items: center; justify-content: space-between; }
+  .text-sm { font-size: 13px; color: var(--text2); }
+  .text-accent { color: var(--accent); }
+  .font-bold { font-weight: 700; }
+  .mb-4 { margin-bottom: 4px; }
+  .mb-8 { margin-bottom: 8px; }
+  .mb-16 { margin-bottom: 16px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .px-20 { padding: 0 20px; }
+  .p-16 { padding: 16px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ════════════════════════════════
+       SPLASH SCREEN
+  ════════════════════════════════ -->
+  <div id="screen-splash" class="screen active">
+    <div class="splash-logo">🔥</div>
+    <div class="splash-title">FF <span>Tournament</span></div>
+    <div class="splash-sub">Your Gateway to Glory</div>
+    <div class="splash-loader">
+      <div class="splash-dot"></div>
+      <div class="splash-dot"></div>
+      <div class="splash-dot"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════
+       LOGIN SCREEN
+  ════════════════════════════════ -->
+  <div id="screen-login" class="screen">
+    <div class="auth-scroll">
+      <div class="auth-header">
+        <div class="auth-logo">🔥</div>
+        <h2>Welcome Back</h2>
+        <p>Sign in to continue your journey</p>
+      </div>
+      <div class="auth-form">
+        <label class="auth-label">Email</label>
+        <div class="input-group">
+          <span class="input-icon">✉️</span>
+          <input id="login-email" type="email" placeholder="your@email.com" autocomplete="email">
+        </div>
+        <label class="auth-label">Password</label>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input id="login-pass" type="password" placeholder="Password" autocomplete="current-password">
+          <button class="input-toggle" onclick="togglePass('login-pass',this)">👁️</button>
+        </div>
+        <div style="text-align:right; margin-bottom:20px;">
+          <button class="btn-ghost" style="font-size:13px;background:none;border:none;color:var(--accent);cursor:pointer;font-family:inherit;padding:4px;" onclick="showForgotPass()">Forgot Password?</button>
+        </div>
+        <button class="btn btn-primary" id="login-btn" onclick="doLogin()">
+          <span>Sign In</span>
+        </button>
+        <div class="auth-divider" style="margin:20px 0;">
+          <span>Don't have an account?</span>
+        </div>
+        <button class="btn btn-secondary" onclick="navTo('register')">Create Account</button>
+        <div style="height:40px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════
+       REGISTER SCREEN
+  ════════════════════════════════ -->
+  <div id="screen-register" class="screen">
+    <div class="auth-scroll">
+      <div class="auth-header">
+        <div class="auth-logo">🎮</div>
+        <h2>Create Account</h2>
+        <p>Join the tournament battlefield</p>
+      </div>
+      <div class="auth-form">
+        <label class="auth-label">Full Name</label>
+        <div class="input-group">
+          <span class="input-icon">👤</span>
+          <input id="reg-name" type="text" placeholder="Your full name">
+        </div>
+        <label class="auth-label">Free Fire UID</label>
+        <div class="input-group">
+          <span class="input-icon">🎯</span>
+          <input id="reg-ffuid" type="number" placeholder="Numeric UID only" inputmode="numeric">
+        </div>
+        <label class="auth-label">Email</label>
+        <div class="input-group">
+          <span class="input-icon">✉️</span>
+          <input id="reg-email" type="email" placeholder="your@email.com">
+        </div>
+        <label class="auth-label">Password</label>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input id="reg-pass" type="password" placeholder="Min 6 characters">
+          <button class="input-toggle" onclick="togglePass('reg-pass',this)">👁️</button>
+        </div>
+        <label class="auth-label">Confirm Password</label>
+        <div class="input-group">
+          <span class="input-icon">🔒</span>
+          <input id="reg-cpass" type="password" placeholder="Repeat password">
+          <button class="input-toggle" onclick="togglePass('reg-cpass',this)">👁️</button>
+        </div>
+        <div style="height:16px;"></div>
+        <button class="btn btn-primary" id="reg-btn" onclick="doRegister()">Create Account</button>
+        <div class="auth-divider" style="margin:16px 0;">
+          <span>Already have an account?</span>
+        </div>
+        <button class="btn btn-secondary" onclick="navTo('login')">Sign In</button>
+        <div style="height:40px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════
+       MAIN APP (with bottom nav)
+  ════════════════════════════════ -->
+  <div id="screen-main" class="screen">
+
+    <!-- HOME TAB -->
+    <div id="tab-home" class="tab-panel" style="flex:1;display:flex;flex-direction:column;overflow:hidden;">
+      <div class="home-header">
+        <div>
+          <div class="greeting-text" id="home-greeting">Hey 👋</div>
+          <div class="greeting-sub">Ready to compete?</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="wallet-preview">
+            <span>💰</span>
+            <span id="home-balance">৳0</span>
+          </div>
+          <button class="icon-btn" onclick="navToNotifications()" style="position:relative;">
+            🔔
+            <span class="tab-badge" id="notif-badge" style="display:none;"></span>
+          </button>
+        </div>
+      </div>
+      <div class="scroll-area">
+        <!-- Banner Slider -->
+        <div class="banner-slider" id="banner-container">
+          <div id="banner-empty" class="banner-empty" style="display:none;">
+            <span style="font-size:32px;">🖼️</span>
+            <span style="font-size:14px;color:var(--text2);">No banners yet</span>
+          </div>
+          <div id="banner-slider-inner" style="display:none;">
+            <div class="banner-track" id="banner-track"></div>
+            <div class="banner-dots" id="banner-dots"></div>
+          </div>
+        </div>
+
+        <!-- Game Modes -->
+        <div class="section-header">
+          <div class="section-title">Game Modes</div>
+        </div>
+        <div class="mode-scroll" id="mode-chips"></div>
+
+        <!-- Quick Stats -->
+        <div class="section-header" style="margin-top:16px;">
+          <div class="section-title">My Stats</div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-val" id="stat-joined">0</div>
+            <div class="stat-label">Joined</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="stat-wins">0</div>
+            <div class="stat-label">Wins</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="stat-earnings" style="font-size:18px;color:var(--gold);">৳0</div>
+            <div class="stat-label">Earned</div>
+          </div>
+        </div>
+
+        <!-- Recent Tournaments -->
+        <div class="section-header">
+          <div class="section-title">Tournaments</div>
+          <span class="section-link" onclick="switchTab('tournaments')">See All</span>
+        </div>
+        <div id="home-tournaments">
+          <div class="empty-state">
+            <div class="spinner"></div>
+          </div>
+        </div>
+        <div style="height:16px;"></div>
+      </div>
+    </div>
+
+    <!-- TOURNAMENTS TAB -->
+    <div id="tab-tournaments" class="tab-panel" style="flex:1;display:none;flex-direction:column;overflow:hidden;">
+      <div class="top-nav">
+        <h1>Tournaments</h1>
+      </div>
+      <div class="filter-tabs" style="margin-bottom:0;margin-top:4px;">
+        <button class="filter-tab active" onclick="setTournFilter('upcoming',this)">Upcoming</button>
+        <button class="filter-tab" onclick="setTournFilter('ongoing',this)">Ongoing</button>
+        <button class="filter-tab" onclick="setTournFilter('completed',this)">Completed</button>
+      </div>
+      <div style="height:12px;flex-shrink:0;"></div>
+      <div class="scroll-area" id="tournaments-list">
+        <div class="empty-state"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- MY MATCHES TAB -->
+    <div id="tab-matches" class="tab-panel" style="flex:1;display:none;flex-direction:column;overflow:hidden;">
+      <div class="top-nav">
+        <h1>My Matches</h1>
+      </div>
+      <div class="filter-tabs" style="margin-top:4px;">
+        <button class="filter-tab active" onclick="setMatchFilter('all',this)">All</button>
+        <button class="filter-tab" onclick="setMatchFilter('active',this)">Active</button>
+        <button class="filter-tab" onclick="setMatchFilter('completed',this)">Completed</button>
+      </div>
+      <div class="scroll-area" id="matches-list">
+        <div class="empty-state"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- WALLET TAB -->
+    <div id="tab-wallet" class="tab-panel" style="flex:1;display:none;flex-direction:column;overflow:hidden;">
+      <div class="top-nav">
+        <h1>My Wallet</h1>
+      </div>
+      <div class="scroll-area">
+        <div class="wallet-card">
+          <div class="wallet-balance-label">Total Balance</div>
+          <div class="wallet-balance-val" id="wallet-balance">৳0.00</div>
+          <div class="wallet-actions">
+            <button class="wallet-action-btn primary" onclick="openWithdraw()">💸 Withdraw</button>
+            <button class="wallet-action-btn secondary" onclick="switchTab('leaderboard')">🏆 Leaderboard</button>
+          </div>
+        </div>
+
+        <div class="tx-tabs">
+          <div class="tx-tab active" onclick="setTxTab('prize',this)">Prize History</div>
+          <div class="tx-tab" onclick="setTxTab('withdraw',this)">Withdrawals</div>
+        </div>
+
+        <div id="tx-prize-list"></div>
+        <div id="tx-withdraw-list" style="display:none;"></div>
+        <div style="height:16px;"></div>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD TAB -->
+    <div id="tab-leaderboard" class="tab-panel" style="flex:1;display:none;flex-direction:column;overflow:hidden;">
+      <div class="top-nav">
+        <h1>Leaderboard</h1>
+      </div>
+      <div class="scroll-area">
+        <div id="podium-area"></div>
+        <div id="lb-list"></div>
+        <div style="height:16px;"></div>
+      </div>
+    </div>
+
+    <!-- PROFILE TAB -->
+    <div id="tab-profile" class="tab-panel" style="flex:1;display:none;flex-direction:column;overflow:hidden;">
+      <div class="scroll-area">
+        <div class="profile-header">
+          <div class="profile-avatar" id="profile-avatar-big">?</div>
+          <div class="profile-name" id="profile-name-big">Loading...</div>
+          <div class="profile-uid" id="profile-uid-big">UID: —</div>
+          <div class="profile-earn" id="profile-earn-big">৳0 Earned</div>
+          <button class="btn btn-secondary" style="width:auto;padding:8px 20px;font-size:14px;margin-top:6px;" onclick="openEditProfile()">✏️ Edit Profile</button>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-label">Preferences</div>
+          <div class="settings-card">
+            <div class="settings-item">
+              <span class="settings-icon">🌙</span>
+              <span class="settings-text">Dark Mode</span>
+              <div class="toggle on" id="dark-toggle" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="settings-item">
+              <span class="settings-icon">🔔</span>
+              <span class="settings-text">Notifications</span>
+              <div class="toggle on" id="notif-toggle" onclick="this.classList.toggle('on')"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-label">App</div>
+          <div class="settings-card">
+            <div class="settings-item" onclick="switchTab('leaderboard')">
+              <span class="settings-icon">🏆</span>
+              <span class="settings-text">Leaderboard</span>
+              <span class="settings-arrow">›</span>
+            </div>
+            <div class="settings-item" onclick="showToast('Terms & Conditions — Coming soon','info')">
+              <span class="settings-icon">📋</span>
+              <span class="settings-text">Terms & Conditions</span>
+              <span class="settings-arrow">›</span>
+            </div>
+            <div class="settings-item" onclick="showToast('Help & Support — Contact admin on Telegram','info')">
+              <span class="settings-icon">❓</span>
+              <span class="settings-text">Help & Support</span>
+              <span class="settings-arrow">›</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-card">
+            <div class="settings-item danger" onclick="confirmLogout()">
+              <span class="settings-icon">🚪</span>
+              <span class="settings-text">Log Out</span>
+            </div>
+          </div>
+        </div>
+        <div style="height:16px;"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM TAB BAR -->
+    <div class="tab-bar">
+      <div class="tab-item active" id="tab-btn-home" onclick="switchTab('home')">
+        <div class="tab-icon">🏠</div>
+        <div class="tab-label">Home</div>
+      </div>
+      <div class="tab-item" id="tab-btn-tournaments" onclick="switchTab('tournaments')">
+        <div class="tab-icon">🏆</div>
+        <div class="tab-label">Tournaments</div>
+      </div>
+      <div class="tab-item" id="tab-btn-matches" onclick="switchTab('matches')">
+        <div class="tab-icon">🎮</div>
+        <div class="tab-label">My Matches</div>
+      </div>
+      <div class="tab-item" id="tab-btn-wallet" onclick="switchTab('wallet')">
+        <div class="tab-icon">💰</div>
+        <div class="tab-label">Wallet</div>
+      </div>
+      <div class="tab-item" id="tab-btn-profile" onclick="switchTab('profile')">
+        <div class="tab-icon">👤</div>
+        <div class="tab-label">Profile</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════
+       NOTIFICATIONS FULL MODAL
+  ════════════════════════════════ -->
+  <div id="modal-notifications" class="full-modal">
+    <div class="modal-header">
+      <button class="back-btn" onclick="closeModal('modal-notifications')">‹ Back</button>
+      <h2>Notifications</h2>
+    </div>
+    <div class="scroll-area" id="notif-list"></div>
+  </div>
+
+  <!-- ════════════════════════════════
+       TOURNAMENT DETAIL FULL MODAL
+  ════════════════════════════════ -->
+  <div id="modal-tournament-detail" class="full-modal">
+    <div class="modal-header">
+      <button class="back-btn" onclick="closeModal('modal-tournament-detail')">‹ Back</button>
+      <h2 id="detail-modal-title">Tournament</h2>
+    </div>
+    <div class="scroll-area">
+      <div id="detail-modal-content"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════
+       EDIT PROFILE FULL MODAL
+  ════════════════════════════════ -->
+  <div id="modal-edit-profile" class="full-modal">
+    <div class="modal-header">
+      <button class="back-btn" onclick="closeModal('modal-edit-profile')">Cancel</button>
+      <h2>Edit Profile</h2>
+      <button style="background:none;border:none;color:var(--accent);font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;padding:4px;min-height:44px;" onclick="saveProfile()">Save</button>
+    </div>
+    <div class="p-16" style="padding:20px;">
+      <label class="auth-label">Full Name</label>
+      <div class="input-group"><span class="input-icon">👤</span><input id="edit-name" type="text" placeholder="Your name"></div>
+      <label class="auth-label" style="margin-top:12px;">Free Fire UID</label>
+      <div class="input-group"><span class="input-icon">🎯</span><input id="edit-ffuid" type="number" placeholder="Numeric UID" inputmode="numeric"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════
+       PAYMENT BOTTOM SHEET
+  ════════════════════════════════ -->
+  <div id="overlay-payment" class="overlay" onclick="closeOverlayIf(event,'overlay-payment')">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-content">
+        <h3 style="font-size:18px;font-weight:700;margin-bottom:4px;">Join Tournament</h3>
+        <p id="pay-tournament-name" class="text-sm mb-8" style="margin-bottom:16px;"></p>
+
+        <div class="card-inset" style="margin-bottom:16px;">
+          <div class="row mb-4"><span class="text-sm">Entry Fee</span><span id="pay-fee" style="font-weight:700;color:var(--accent);">৳0</span></div>
+          <div class="row"><span class="text-sm">Send to</span><span id="pay-number" style="font-weight:700;font-size:15px;"></span></div>
+        </div>
+
+        <div class="payment-method-row">
+          <button class="pay-method-chip active" onclick="selectPayMethod('bkash',this)">bKash</button>
+          <button class="pay-method-chip" onclick="selectPayMethod('nagad',this)">Nagad</button>
+        </div>
+
+        <label class="auth-label">Transaction ID (TrxID)</label>
+        <div class="input-group"><span class="input-icon">📝</span><input id="pay-trxid" type="text" placeholder="Enter transaction ID"></div>
+        <label class="auth-label" style="margin-top:8px;">Amount Paid (৳)</label>
+        <div class="input-group"><span class="input-icon">💵</span><input id="pay-amount-input" type="number" placeholder="Enter amount paid" inputmode="decimal"></div>
+
+        <div style="margin-top:16px;">
+          <button class="btn btn-primary" id="pay-submit-btn" onclick="submitPayment()">Submit Payment Request</button>
+        </div>
+        <div style="height:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════
+       WITHDRAW BOTTOM SHEET
+  ════════════════════════════════ -->
+  <div id="overlay-withdraw" class="overlay" onclick="closeOverlayIf(event,'overlay-withdraw')">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-content">
+        <h3 style="font-size:18px;font-weight:700;margin-bottom:4px;">Withdraw Funds</h3>
+        <p class="text-sm" style="margin-bottom:16px;">Minimum withdrawal: ৳100</p>
+
+        <div class="card-inset" style="margin-bottom:16px;">
+          <div class="row"><span class="text-sm">Available Balance</span><span id="withdraw-available" style="font-weight:700;color:var(--gold);">৳0</span></div>
+        </div>
+
+        <label class="auth-label">Amount (৳)</label>
+        <div class="input-group"><span class="input-icon">💵</span><input id="wd-amount" type="number" placeholder="Min ৳100" inputmode="decimal"></div>
+
+        <div class="payment-method-row" style="margin-top:8px;">
+          <button class="pay-method-chip active" onclick="selectWdMethod('bkash',this)">bKash</button>
+          <button class="pay-method-chip" onclick="selectWdMethod('nagad',this)">Nagad</button>
+        </div>
+
+        <label class="auth-label" style="margin-top:4px;">Phone Number</label>
+        <div class="input-group"><span class="input-icon">📱</span><input id="wd-phone" type="tel" placeholder="01XXXXXXXXX" inputmode="tel"></div>
+
+        <div style="margin-top:16px;">
+          <button class="btn btn-primary" onclick="submitWithdraw()">Request Withdrawal</button>
+        </div>
+        <div style="height:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════
+       CONFIRM DIALOG
+  ════════════════════════════════ -->
+  <div id="confirm-dialog" class="confirm-dialog">
+    <div class="confirm-box">
+      <div class="confirm-title" id="confirm-title">Confirm</div>
+      <div class="confirm-body" id="confirm-body"></div>
+      <div class="confirm-actions">
+        <button class="btn btn-secondary" style="flex:1;" onclick="cancelConfirm()">Cancel</button>
+        <button class="btn btn-primary" style="flex:1;" id="confirm-ok-btn" onclick="confirmOk()">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container"></div>
+
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, query, where, orderBy, limit, getDocs, onSnapshot, addDoc, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ══════════════════════════════════
+   FIREBASE CONFIG — Replace with yours
+══════════════════════════════════ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBhdtOfy4xFNWh4FGN7rwVmNePKQtdUdNk",
+  authDomain: "free-fire-ff37d.firebaseapp.com",
+  projectId: "free-fire-ff37d",
+  storageBucket: "free-fire-ff37d.firebasestorage.app",
+  messagingSenderId: "320528710496",
+  appId: "1:320528710496:web:09ec2ff5fe4c44279e7c05",
+  measurementId: "G-T22Y8602ZV"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+/* ══════════════════════════════════
+   APP STATE
+══════════════════════════════════ */
+window._state = {
+  currentUser: null,
+  userData: null,
+  currentTab: 'home',
+  tournFilter: 'upcoming',
+  matchFilter: 'all',
+  txTab: 'prize',
+  paymentTournament: null,
+  payMethod: 'bkash',
+  wdMethod: 'bkash',
+  confirmCallback: null,
+  bannerInterval: null,
+  bannerIndex: 0,
+  bannerCount: 0,
+  listeners: [],
+  tournaments: []
+};
+
+/* ══════════════════════════════════
+   GLOBAL HELPERS
+══════════════════════════════════ */
+window.showToast = function(msg, type='default', dur=3000) {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  const icons = { success:'✅', error:'❌', info:'ℹ️', default:'🔔' };
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${icons[type]||'🔔'}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(() => { t.classList.add('hide'); setTimeout(() => t.remove(), 300); }, dur);
+};
+
+window.togglePass = function(id, btn) {
+  const inp = document.getElementById(id);
+  if(inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁️'; }
+};
+
+window.navTo = function(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const s = document.getElementById('screen-' + screen);
+  if(s) { s.classList.add('active'); }
+};
+
+window.switchTab = function(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('.tab-item').forEach(b => b.classList.remove('active'));
+  const panel = document.getElementById('tab-' + tab);
+  const btn = document.getElementById('tab-btn-' + tab);
+  if(panel) panel.style.display = 'flex';
+  if(btn) btn.classList.add('active');
+  window._state.currentTab = tab;
+
+  // Lazy-load tab data
+  if(tab === 'tournaments') loadTournaments();
+  if(tab === 'matches') loadMatches();
+  if(tab === 'wallet') loadWallet();
+  if(tab === 'leaderboard') loadLeaderboard();
+  if(tab === 'profile') loadProfile();
+};
+
+window.closeModal = function(id) {
+  const m = document.getElementById(id);
+  if(m) m.classList.remove('active');
+};
+
+window.closeOverlayIf = function(e, id) {
+  if(e.target.id === id) {
+    document.getElementById(id).classList.remove('active');
+  }
+};
+
+window.openModal = function(id) {
+  document.getElementById(id).classList.add('active');
+};
+
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  if(!btn) return;
+  if(loading) {
+    btn.disabled = true;
+    btn._orig = btn.innerHTML;
+    btn.innerHTML = '<div class="spinner" style="width:20px;height:20px;"></div>';
+  } else {
+    btn.disabled = false;
+    if(btn._orig) btn.innerHTML = btn._orig;
+  }
+}
+
+function getInitials(name) {
+  if(!name) return '?';
+  return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+}
+
+function formatDate(ts) {
+  if(!ts) return '—';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+}
+function formatDateTime(ts) {
+  if(!ts) return '—';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleDateString('en-IN', { day:'numeric', month:'short' }) + ' ' +
+    d.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+}
+function timeAgo(ts) {
+  if(!ts) return '';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const diff = (Date.now() - d.getTime()) / 1000;
+  if(diff < 60) return 'just now';
+  if(diff < 3600) return Math.floor(diff/60) + 'm ago';
+  if(diff < 86400) return Math.floor(diff/3600) + 'h ago';
+  return Math.floor(diff/86400) + 'd ago';
+}
+
+/* ══════════════════════════════════
+   AUTH FUNCTIONS
+══════════════════════════════════ */
+window.doLogin = async function() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  if(!email || !pass) { showToast('Please fill all fields', 'error'); return; }
+  setLoading('login-btn', true);
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+    // onAuthStateChanged handles navigation
+  } catch(e) {
+    setLoading('login-btn', false);
+    const msgs = {
+      'auth/invalid-credential':'Invalid email or password',
+      'auth/user-not-found':'No account found with this email',
+      'auth/wrong-password':'Incorrect password',
+      'auth/invalid-email':'Invalid email address',
+      'auth/too-many-requests':'Too many attempts. Try again later.'
+    };
+    showToast(msgs[e.code] || e.message, 'error');
+  }
+};
+
+window.doRegister = async function() {
+  const name = document.getElementById('reg-name').value.trim();
+  const ffUID = document.getElementById('reg-ffuid').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  const cpass = document.getElementById('reg-cpass').value;
+
+  if(!name||!ffUID||!email||!pass||!cpass) { showToast('Please fill all fields', 'error'); return; }
+  if(!/^\d+$/.test(ffUID)) { showToast('Free Fire UID must be numeric', 'error'); return; }
+  if(pass !== cpass) { showToast('Passwords do not match', 'error'); return; }
+  if(pass.length < 6) { showToast('Password must be at least 6 characters', 'error'); return; }
+
+  setLoading('reg-btn', true);
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+    await setDoc(doc(db, 'users', cred.user.uid), {
+      uid: cred.user.uid,
+      name, ffUID, email,
+      walletBalance: 0,
+      totalWins: 0,
+      totalEarnings: 0,
+      joinedTournaments: [],
+      createdAt: serverTimestamp()
+    });
+    showToast('Account created! Welcome ' + name, 'success');
+  } catch(e) {
+    setLoading('reg-btn', false);
+    const msgs = {
+      'auth/email-already-in-use':'This email is already registered',
+      'auth/invalid-email':'Invalid email address',
+      'auth/weak-password':'Password too weak'
+    };
+    showToast(msgs[e.code] || e.message, 'error');
+  }
+};
+
+window.showForgotPass = async function() {
+  const email = document.getElementById('login-email').value.trim();
+  if(!email) { showToast('Enter your email first', 'error'); return; }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    showToast('Password reset email sent!', 'success');
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+};
+
+window.confirmLogout = function() {
+  showConfirm('Log Out', 'Are you sure you want to sign out?', async () => {
+    await signOut(auth);
+    window._state.currentUser = null;
+    window._state.userData = null;
+    // Unsubscribe listeners
+    window._state.listeners.forEach(u => u && u());
+    window._state.listeners = [];
+    navTo('login');
+    showToast('Signed out successfully', 'success');
+  });
+};
+
+/* ══════════════════════════════════
+   AUTH STATE OBSERVER
+══════════════════════════════════ */
+onAuthStateChanged(auth, async (user) => {
+  setLoading('login-btn', false);
+  setLoading('reg-btn', false);
+
+  if(user) {
+    window._state.currentUser = user;
+    // Fetch user data
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if(snap.exists()) {
+      window._state.userData = snap.data();
+      // Listen real-time user updates
+      const unsub = onSnapshot(doc(db, 'users', user.uid), (d) => {
+        if(d.exists()) {
+          window._state.userData = d.data();
+          refreshUserUI();
+        }
+      });
+      window._state.listeners.push(unsub);
+    }
+    navTo('main');
+    switchTab('home');
+    loadHome();
+    listenNotifications(user.uid);
+    showToast('Welcome back! 🔥', 'success', 2000);
+  } else {
+    navTo('login');
+  }
+});
+
+/* ══════════════════════════════════
+   HOME
+══════════════════════════════════ */
+function loadHome() {
+  loadBanners();
+  loadModeChips();
+  loadHomeTournaments();
+}
+
+function refreshUserUI() {
+  const u = window._state.userData;
+  if(!u) return;
+  const name = (u.name || '').split(' ')[0];
+  const el = document.getElementById('home-greeting');
+  if(el) el.textContent = `Hey, ${name} 👋`;
+  const bal = document.getElementById('home-balance');
+  if(bal) bal.textContent = `৳${(u.walletBalance||0).toFixed(0)}`;
+  const sj = document.getElementById('stat-joined');
+  if(sj) sj.textContent = (u.joinedTournaments||[]).length;
+  const sw = document.getElementById('stat-wins');
+  if(sw) sw.textContent = u.totalWins || 0;
+  const se = document.getElementById('stat-earnings');
+  if(se) se.textContent = `৳${(u.totalEarnings||0).toFixed(0)}`;
+  // Profile tab
+  const pname = document.getElementById('profile-name-big');
+  const puid = document.getElementById('profile-uid-big');
+  const pearn = document.getElementById('profile-earn-big');
+  const pav = document.getElementById('profile-avatar-big');
+  if(pname) pname.textContent = u.name || '—';
+  if(puid) puid.textContent = 'UID: ' + (u.ffUID || '—');
+  if(pearn) pearn.textContent = `৳${(u.totalEarnings||0).toFixed(0)} Earned`;
+  if(pav) pav.textContent = getInitials(u.name);
+  // Wallet
+  const wb = document.getElementById('wallet-balance');
+  if(wb) wb.textContent = `৳${(u.walletBalance||0).toFixed(2)}`;
+  const wa = document.getElementById('withdraw-available');
+  if(wa) wa.textContent = `৳${(u.walletBalance||0).toFixed(2)}`;
+}
+
+/* ══════════════════════════════════
+   BANNERS
+══════════════════════════════════ */
+async function loadBanners() {
+  try {
+    const snap = await getDocs(query(collection(db,'banners'), orderBy('order','asc')));
+    const banners = [];
+    snap.forEach(d => banners.push({id:d.id, ...d.data()}));
+
+    const emptyEl = document.getElementById('banner-empty');
+    const innerEl = document.getElementById('banner-slider-inner');
+    const track = document.getElementById('banner-track');
+    const dots = document.getElementById('banner-dots');
+
+    if(banners.length === 0) {
+      emptyEl.style.display = 'flex';
+      innerEl.style.display = 'none';
+      return;
+    }
+    emptyEl.style.display = 'none';
+    innerEl.style.display = 'block';
+
+    track.innerHTML = '';
+    dots.innerHTML = '';
+    window._state.bannerCount = banners.length;
+
+    banners.forEach((b,i) => {
+      const slide = document.createElement('div');
+      slide.className = 'banner-slide';
+      if(b.imageUrl) {
+        slide.innerHTML = `<img class="banner-img" src="${b.imageUrl}" alt="Banner" loading="lazy" onerror="this.style.display='none'">`;
+      } else {
+        slide.innerHTML = `<div class="banner-img" style="display:flex;align-items:center;justify-content:center;font-size:48px;background:var(--bg3);">🔥</div>`;
+      }
+      track.appendChild(slide);
+      const dot = document.createElement('div');
+      dot.className = 'banner-dot' + (i===0?' active':'');
+      dots.appendChild(dot);
+    });
+
+    // Auto-slide
+    if(window._state.bannerInterval) clearInterval(window._state.bannerInterval);
+    if(banners.length > 1) {
+      window._state.bannerInterval = setInterval(() => {
+        const next = (window._state.bannerIndex + 1) % window._state.bannerCount;
+        goBanner(next);
+      }, 3500);
+    }
+  } catch(e) {
+    document.getElementById('banner-empty').style.display = 'flex';
+    document.getElementById('banner-slider-inner').style.display = 'none';
+  }
+}
+
+window.goBanner = function(idx) {
+  window._state.bannerIndex = idx;
+  const track = document.getElementById('banner-track');
+  const dots = document.querySelectorAll('.banner-dot');
+  if(track) track.style.transform = `translateX(-${idx*100}%)`;
+  dots.forEach((d,i) => d.classList.toggle('active', i===idx));
+};
+
+/* ══════════════════════════════════
+   MODE CHIPS
+══════════════════════════════════ */
+function loadModeChips() {
+  const modes = ['All','Battle Royale','Clash Squad','Solo','Duo','Squad','Lone Wolf','Custom Room'];
+  const container = document.getElementById('mode-chips');
+  container.innerHTML = '';
+  modes.forEach((m,i) => {
+    const chip = document.createElement('div');
+    chip.className = 'mode-chip' + (i===0?' active':'');
+    chip.textContent = m;
+    chip.onclick = () => {
+      document.querySelectorAll('.mode-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      switchTab('tournaments');
+      window._state.modeFilter = m==='All' ? null : m;
+      loadTournaments();
+    };
+    container.appendChild(chip);
+  });
+}
+
+/* ══════════════════════════════════
+   HOME TOURNAMENTS (preview)
+══════════════════════════════════ */
+async function loadHomeTournaments() {
+  const container = document.getElementById('home-tournaments');
+  container.innerHTML = '<div class="empty-state"><div class="spinner"></div></div>';
+  try {
+    const q = query(collection(db,'tournaments'), where('status','==','upcoming'), orderBy('createdAt','desc'), limit(3));
+    const snap = await getDocs(q);
+    const items = [];
+    snap.forEach(d => items.push({id:d.id,...d.data()}));
+    if(items.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">🏆</div><div class="empty-title">No Tournaments Yet</div><div class="empty-sub">Check back soon for upcoming tournaments!</div></div>';
+      return;
+    }
+    container.innerHTML = '';
+    items.forEach(t => container.appendChild(buildTournamentCard(t)));
+  } catch(e) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Failed to load</div><div class="empty-sub">${e.message}</div></div>`;
+  }
+}
+
+/* ══════════════════════════════════
+   TOURNAMENTS
+══════════════════════════════════ */
+window.setTournFilter = function(filter, btn) {
+  window._state.tournFilter = filter;
+  document.querySelectorAll('#tab-tournaments .filter-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadTournaments();
+};
+
+async function loadTournaments() {
+  const container = document.getElementById('tournaments-list');
+  container.innerHTML = '<div class="empty-state"><div class="spinner"></div></div>';
+  try {
+    let q = query(collection(db,'tournaments'), where('status','==', window._state.tournFilter), orderBy('date','asc'));
+    const snap = await getDocs(q);
+    let items = [];
+    snap.forEach(d => items.push({id:d.id,...d.data()}));
+
+    // Filter by mode if selected
+    if(window._state.modeFilter) {
+      items = items.filter(t => (t.mode||'').toLowerCase().includes(window._state.modeFilter.toLowerCase()) || (t.gameMode||'').toLowerCase().includes(window._state.modeFilter.toLowerCase()));
+    }
+
+    if(items.length === 0) {
+      const labels = { upcoming:'No upcoming tournaments', ongoing:'No ongoing tournaments', completed:'No completed tournaments' };
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">🏆</div><div class="empty-title">${labels[window._state.tournFilter]||'No tournaments'}</div><div class="empty-sub">Check back later!</div></div>`;
+      return;
+    }
+    container.innerHTML = '';
+    items.forEach((t,i) => {
+      const card = buildTournamentCard(t);
+      card.style.animationDelay = (i*0.06) + 's';
+      container.appendChild(card);
+    });
+  } catch(e) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Error loading</div><div class="empty-sub">${e.message}</div></div>`;
+  }
+}
+
+function buildTournamentCard(t) {
+  const uid = window._state.currentUser?.uid;
+  const joined = (t.participants||[]).includes(uid);
+  const slots = t.totalSlots || 0;
+  const filled = (t.participants||[]).length;
+  const pct = slots > 0 ? Math.min((filled/slots)*100, 100) : 0;
+  const isFree = !t.entryFee || t.entryFee == 0;
+
+  const card = document.createElement('div');
+  card.className = 'tournament-card';
+  card.innerHTML = `
+    ${t.bannerUrl
+      ? `<img class="tournament-banner" src="${t.bannerUrl}" alt="Banner" loading="lazy" onerror="this.parentNode.querySelector('.tournament-banner-placeholder').style.display='flex';this.style.display='none'">
+         <div class="tournament-banner-placeholder" style="display:none;">🏆</div>`
+      : `<div class="tournament-banner-placeholder">🏆</div>`
+    }
+    <div class="tournament-body">
+      <div class="tournament-title">${t.name||'Tournament'}</div>
+      <div class="tournament-meta">
+        ${t.mode ? `<span class="badge badge-mode">${t.mode}</span>` : ''}
+        ${t.map ? `<span class="badge badge-map">${t.map}</span>` : ''}
+        <span class="badge badge-${t.status||'upcoming'}">${(t.status||'upcoming').charAt(0).toUpperCase()+(t.status||'upcoming').slice(1)}</span>
+        <span class="badge badge-${isFree?'free':'paid'}">${isFree?'FREE':'₹'+t.entryFee}</span>
+      </div>
+      <div class="tournament-info">
+        <div class="info-item"><div class="info-label">📅 Date</div><div class="info-val">${formatDateTime(t.date)}</div></div>
+        <div class="info-item"><div class="info-label">🏆 Prize Pool</div><div class="info-val gold">৳${t.prizePool||0}</div></div>
+        <div class="info-item"><div class="info-label">👥 Slots</div><div class="info-val">${filled}/${slots||'∞'}</div></div>
+        <div class="info-item"><div class="info-label">💀 Per Kill</div><div class="info-val green">৳${t.perKill||0}</div></div>
+      </div>
+      ${slots>0?`<div class="slots-bar"><div class="slots-fill" style="width:${pct}%"></div></div><div class="slots-text">${filled} joined · ${Math.max(0,slots-filled)} slots left</div>`:''}
+      <div class="card-actions">
+        <button class="btn btn-secondary btn-sm" onclick="openTournDetail('${t.id}')">View Details</button>
+        ${joined
+          ? `<button class="btn btn-success btn-sm" disabled>Joined ✓</button>`
+          : t.status==='completed'
+            ? `<button class="btn btn-secondary btn-sm" disabled>Ended</button>`
+            : `<button class="btn btn-primary btn-sm" onclick="joinTournament('${t.id}')">Join</button>`
+        }
+      </div>
+    </div>`;
+  return card;
+}
+
+/* ══════════════════════════════════
+   JOIN TOURNAMENT
+══════════════════════════════════ */
+window.joinTournament = async function(tournId) {
+  const uid = window._state.currentUser?.uid;
+  if(!uid) { showToast('Please login first','error'); return; }
+
+  // Fetch tournament
+  const snap = await getDoc(doc(db,'tournaments',tournId));
+  if(!snap.exists()) { showToast('Tournament not found','error'); return; }
+  const t = {id:snap.id,...snap.data()};
+
+  const isFree = !t.entryFee || t.entryFee == 0;
+
+  if(isFree) {
+    showConfirm('Join Tournament', `Join "${t.name}" for FREE?`, async () => {
+      await doFreeJoin(t);
+    });
+  } else {
+    // Open payment sheet
+    window._state.paymentTournament = t;
+    document.getElementById('pay-tournament-name').textContent = t.name;
+    document.getElementById('pay-fee').textContent = '৳' + t.entryFee;
+    document.getElementById('pay-number').textContent = t.paymentNumber || 'Contact Admin';
+    document.getElementById('pay-trxid').value = '';
+    document.getElementById('pay-amount-input').value = '';
+    document.getElementById('overlay-payment').classList.add('active');
+  }
+};
+
+async function doFreeJoin(t) {
+  const uid = window._state.currentUser?.uid;
+  const u = window._state.userData;
+  try {
+    await updateDoc(doc(db,'tournaments',t.id), {
+      participants: [...(t.participants||[]), uid]
+    });
+    await updateDoc(doc(db,'users',uid), {
+      joinedTournaments: [...(u.joinedTournaments||[]), t.id]
+    });
+    // Add notification
+    await addDoc(collection(db,'notifications',uid,'items'), {
+      type:'join_confirmed',
+      title:'Tournament Joined! ✅',
+      body:`You've joined "${t.name}"`,
+      read:false,
+      createdAt:serverTimestamp()
+    });
+    showToast('Joined successfully! 🎮', 'success');
+    loadTournaments();
+    loadHomeTournaments();
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+}
+
+window.selectPayMethod = function(method, btn) {
+  window._state.payMethod = method;
+  document.querySelectorAll('#overlay-payment .pay-method-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+};
+
+window.submitPayment = async function() {
+  const t = window._state.paymentTournament;
+  const uid = window._state.currentUser?.uid;
+  const u = window._state.userData;
+  if(!t || !uid) return;
+
+  const trxid = document.getElementById('pay-trxid').value.trim();
+  const amount = parseFloat(document.getElementById('pay-amount-input').value);
+
+  if(!trxid) { showToast('Enter your transaction ID','error'); return; }
+  if(!amount || amount < t.entryFee) { showToast(`Amount should be at least ৳${t.entryFee}`,'error'); return; }
+
+  const btn = document.getElementById('pay-submit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner" style="width:20px;height:20px;"></div>';
+
+  try {
+    await addDoc(collection(db,'joinRequests'), {
+      userId: uid,
+      userName: u.name,
+      ffUID: u.ffUID,
+      tournamentId: t.id,
+      tournamentName: t.name,
+      trxID: trxid,
+      amount,
+      paymentMethod: window._state.payMethod,
+      status: 'pending',
+      submittedAt: serverTimestamp()
+    });
+    await addDoc(collection(db,'notifications',uid,'items'), {
+      type:'payment_pending',
+      title:'Payment Submitted ⏳',
+      body:`Payment for "${t.name}" is awaiting confirmation`,
+      read:false,
+      createdAt:serverTimestamp()
+    });
+    document.getElementById('overlay-payment').classList.remove('active');
+    showToast('Request submitted! Awaiting admin confirmation ⏳', 'success', 4000);
+  } catch(e) {
+    showToast(e.message, 'error');
+    btn.disabled = false;
+    btn.innerHTML = 'Submit Payment Request';
+  }
+};
+
+/* ══════════════════════════════════
+   TOURNAMENT DETAIL
+══════════════════════════════════ */
+window.openTournDetail = async function(id) {
+  const snap = await getDoc(doc(db,'tournaments',id));
+  if(!snap.exists()) { showToast('Not found','error'); return; }
+  const t = {id:snap.id,...snap.data()};
+  const uid = window._state.currentUser?.uid;
+  const joined = (t.participants||[]).includes(uid);
+
+  // Check if user has confirmed join request
+  let confirmed = joined;
+  if(!confirmed) {
+    const qSnap = await getDocs(query(collection(db,'joinRequests'), where('userId','==',uid), where('tournamentId','==',id), where('status','==','confirmed')));
+    confirmed = !qSnap.empty;
+  }
+
+  document.getElementById('detail-modal-title').textContent = t.name || 'Tournament';
+
+  const rules = (t.rules || []).map((r,i) => `<div class="rule-item"><span class="rule-num">${i+1}.</span><span>${r}</span></div>`).join('');
+
+  let roomInfo = '';
+  if(confirmed && t.roomId) {
+    roomInfo = `
+      <div style="background:rgba(255,107,0,0.08);border:1px solid rgba(255,107,0,0.3);border-radius:var(--radius-sm);padding:14px;margin:16px 0;">
+        <div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px;">🔑 Room Info (Confirmed Players)</div>
+        <div class="room-row">
+          <span class="room-label">Room ID</span>
+          <span class="room-val">${t.roomId} <button class="copy-btn" onclick="copyText('${t.roomId}','Room ID')">Copy</button></span>
+        </div>
+        ${t.roomPass?`<div class="room-row"><span class="room-label">Password</span><span class="room-val">${t.roomPass} <button class="copy-btn" onclick="copyText('${t.roomPass}','Password')">Copy</button></span></div>`:''}
+      </div>`;
+  } else if(joined || confirmed) {
+    roomInfo = `<div style="background:var(--bg3);border-radius:var(--radius-sm);padding:12px;margin:16px 0;text-align:center;color:var(--text2);font-size:14px;">🔑 Room info will be published before the tournament</div>`;
+  }
+
+  const isFree = !t.entryFee || t.entryFee == 0;
+  document.getElementById('detail-modal-content').innerHTML = `
+    ${t.bannerUrl
+      ? `<img class="detail-banner" src="${t.bannerUrl}" alt="Banner" loading="lazy">`
+      : `<div class="detail-banner-placeholder">🏆</div>`
+    }
+    <div class="detail-content">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+        ${t.mode?`<span class="badge badge-mode">${t.mode}</span>`:''}
+        ${t.map?`<span class="badge badge-map">${t.map}</span>`:''}
+        <span class="badge badge-${t.status||'upcoming'}">${(t.status||'upcoming').charAt(0).toUpperCase()+(t.status||'upcoming').slice(1)}</span>
+        <span class="badge badge-${isFree?'free':'paid'}">${isFree?'FREE':'Entry: ৳'+t.entryFee}</span>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-item"><div class="detail-item-label">📅 Date & Time</div><div class="detail-item-val" style="font-size:13px;">${formatDateTime(t.date)}</div></div>
+        <div class="detail-item"><div class="detail-item-label">🏆 Prize Pool</div><div class="detail-item-val" style="color:var(--gold);">৳${t.prizePool||0}</div></div>
+        <div class="detail-item"><div class="detail-item-label">💀 Per Kill</div><div class="detail-item-val" style="color:var(--success);">৳${t.perKill||0}</div></div>
+        <div class="detail-item"><div class="detail-item-label">👥 Slots</div><div class="detail-item-val">${(t.participants||[]).length}/${t.totalSlots||'∞'}</div></div>
+        ${t.tournamentNumber?`<div class="detail-item"><div class="detail-item-label"># Number</div><div class="detail-item-val">${t.tournamentNumber}</div></div>`:''}
+        ${t.organizer?`<div class="detail-item"><div class="detail-item-label">👑 Organizer</div><div class="detail-item-val" style="font-size:13px;">${t.organizer}</div></div>`:''}
+      </div>
+      ${t.telegram?`<div style="margin-bottom:16px;"><a href="https://t.me/${t.telegram.replace('@','')}" style="color:var(--info);text-decoration:none;font-size:14px;">📱 Telegram: ${t.telegram}</a></div>`:''}
+      ${roomInfo}
+      ${rules ? `<div style="margin-bottom:16px;"><div style="font-size:16px;font-weight:700;margin-bottom:8px;">📋 Rules</div><div class="rules-list">${rules}</div></div>` : ''}
+      <div style="margin-top:16px;">
+        ${joined || confirmed
+          ? `<button class="btn btn-success" disabled>Joined ✓</button>`
+          : t.status === 'completed'
+            ? `<button class="btn btn-secondary" disabled>Tournament Ended</button>`
+            : `<button class="btn btn-primary" onclick="closeModal('modal-tournament-detail');joinTournament('${t.id}')">Join Tournament</button>`
+        }
+      </div>
+    </div>`;
+
+  openModal('modal-tournament-detail');
+};
+
+/* ══════════════════════════════════
+   MY MATCHES
+══════════════════════════════════ */
+window.setMatchFilter = function(filter, btn) {
+  window._state.matchFilter = filter;
+  document.querySelectorAll('#tab-matches .filter-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadMatches();
+};
+
+async function loadMatches() {
+  const container = document.getElementById('matches-list');
+  container.innerHTML = '<div class="empty-state"><div class="spinner"></div></div>';
+  const uid = window._state.currentUser?.uid;
+  if(!uid) return;
+
+  try {
+    // Fetch join requests for this user
+    const reqSnap = await getDocs(query(collection(db,'joinRequests'), where('userId','==',uid), orderBy('submittedAt','desc')));
+    const requests = {};
+    reqSnap.forEach(d => { requests[d.data().tournamentId] = {id:d.id,...d.data()}; });
+
+    // Also fetch free joins (from user's joinedTournaments)
+    const userData = window._state.userData;
+    const joinedIds = userData?.joinedTournaments || [];
+
+    // Combine: get all unique tournament IDs
+    const allIds = new Set([...Object.keys(requests), ...joinedIds]);
+    if(allIds.size === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">🎮</div><div class="empty-title">No Matches Yet</div><div class="empty-sub">Join a tournament to see your matches here</div></div>';
+      return;
+    }
+
+    // Fetch tournament data for each
+    const matches = [];
+    for(const tid of allIds) {
+      try {
+        const tSnap = await getDoc(doc(db,'tournaments',tid));
+        if(tSnap.exists()) {
+          const t = {id:tSnap.id,...tSnap.data()};
+          const req = requests[tid];
+          matches.push({ tournament:t, request:req || null, isFree: !req });
+        }
+      } catch(e) {}
+    }
+
+    // Filter
+    let filtered = matches;
+    if(window._state.matchFilter === 'active') {
+      filtered = matches.filter(m => m.tournament.status === 'upcoming' || m.tournament.status === 'ongoing');
+    } else if(window._state.matchFilter === 'completed') {
+      filtered = matches.filter(m => m.tournament.status === 'completed');
+    }
+
+    if(filtered.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">🎮</div><div class="empty-title">No matches found</div><div class="empty-sub">Try a different filter</div></div>';
+      return;
+    }
+
+    container.innerHTML = '';
+    filtered.forEach((m,i) => {
+      const card = buildMatchCard(m);
+      card.style.animationDelay = (i*0.05)+'s';
+      container.appendChild(card);
+    });
+  } catch(e) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Failed to load</div><div class="empty-sub">${e.message}</div></div>`;
+  }
+}
+
+function buildMatchCard(m) {
+  const {tournament:t, request, isFree} = m;
+  const uid = window._state.currentUser?.uid;
+
+  // Determine status
+  let reqStatus = 'confirmed';
+  if(request) reqStatus = request.status;
+  const statusLabels = { pending:'Pending ⏳', confirmed:'Confirmed ✅', rejected:'Rejected ❌' };
+  const statusClasses = { pending:'status-pending', confirmed:'status-confirmed', rejected:'status-completed' };
+
+  // Room info: show if confirmed and roomId available
+  const showRoom = (isFree || reqStatus==='confirmed') && t.roomId;
+
+  const card = document.createElement('div');
+  card.className = 'match-card';
+  card.innerHTML = `
+    <div class="match-header">
+      <div>
+        <div class="match-name">${t.name||'Tournament'}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:3px;">${t.mode||''} · ${formatDateTime(t.date)}</div>
+      </div>
+      <span class="status-pill ${statusClasses[reqStatus]||'status-confirmed'}">${statusLabels[reqStatus]||'Joined'}</span>
+    </div>
+    <div style="display:flex;gap:10px;font-size:13px;color:var(--text2);">
+      ${!isFree?`<span>💳 Paid: ৳${request?.amount||0}</span>`:'<span>🎟️ Free Entry</span>'}
+      <span>🏆 ${t.status==='completed'?'Completed':t.status==='ongoing'?'Live Now':'Upcoming'}</span>
+    </div>
+    ${showRoom ? `
+    <div class="room-info">
+      <div class="room-row">
+        <span class="room-label">Room ID</span>
+        <span class="room-val">${t.roomId} <button class="copy-btn" onclick="copyText('${t.roomId}','Room ID')">Copy</button></span>
+      </div>
+      ${t.roomPass?`<div class="room-row"><span class="room-label">Password</span><span class="room-val">${t.roomPass} <button class="copy-btn" onclick="copyText('${t.roomPass}','Password')">Copy</button></span></div>`:''}
+    </div>` : ''}
+  `;
+  return card;
+}
+
+/* ══════════════════════════════════
+   WALLET
+══════════════════════════════════ */
+window.setTxTab = function(tab, btn) {
+  window._state.txTab = tab;
+  document.querySelectorAll('.tx-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tx-prize-list').style.display = tab==='prize'?'block':'none';
+  document.getElementById('tx-withdraw-list').style.display = tab==='withdraw'?'block':'none';
+};
+
+async function loadWallet() {
+  refreshUserUI();
+  loadPrizeHistory();
+  loadWithdrawHistory();
+}
+
+async function loadPrizeHistory() {
+  const uid = window._state.currentUser?.uid;
+  const container = document.getElementById('tx-prize-list');
+  if(!uid) return;
+  container.innerHTML = '<div class="empty-state"><div class="spinner"></div></div>';
+  try {
+    const snap = await getDocs(query(collection(db,'prizeHistory'), where('userId','==',uid), orderBy('createdAt','desc'), limit(20)));
+    if(snap.empty) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">💰</div><div class="empty-title">No prizes yet</div><div class="empty-sub">Win tournaments to see your prize history here</div></div>';
+      return;
+    }
+    container.innerHTML = '';
+    snap.forEach(d => {
+      const p = d.data();
+      const item = document.createElement('div');
+      item.className = 'tx-item';
+      item.innerHTML = `
+        <div class="tx-icon prize">🏆</div>
+        <div class="tx-info">
+          <div class="tx-name">${p.tournamentName||'Tournament'}</div>
+          <div class="tx-date">${formatDate(p.createdAt)}</div>
+        </div>
+        <div class="tx-amount credit">+৳${p.amount||0}</div>`;
+      container.appendChild(item);
+    });
+  } catch(e) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Failed to load</div></div>`;
+  }
+}
+
+async function loadWithdrawHistory() {
+  const uid = window._state.currentUser?.uid;
+  const container = document.getElementById('tx-withdraw-list');
+  if(!uid) return;
+  container.innerHTML = '<div class="empty-state"><div class="spinner"></div></div>';
+  try {
+    const snap = await getDocs(query(collection(db,'withdrawalRequests'), where('userId','==',uid), orderBy('requestedAt','desc'), limit(20)));
+    if(snap.empty) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">💸</div><div class="empty-title">No withdrawals yet</div></div>';
+      return;
+    }
+    container.innerHTML = '';
+    snap.forEach(d => {
+      const w = d.data();
+      const colors = { pending:'var(--gold)', approved:'var(--success)', rejected:'var(--error)' };
+      const item = document.createElement('div');
+      item.className = 'tx-item';
+      item.innerHTML = `
+        <div class="tx-icon withdraw">💸</div>
+        <div class="tx-info">
+          <div class="tx-name">${w.method||'bKash'} · ${w.phoneNumber||''}</div>
+          <div class="tx-date">${formatDate(w.requestedAt)} · <span style="color:${colors[w.status]||'var(--text2)'};">${(w.status||'pending').charAt(0).toUpperCase()+(w.status||'pending').slice(1)}</span></div>
+        </div>
+        <div class="tx-amount debit">-৳${w.amount||0}</div>`;
+      container.appendChild(item);
+    });
+  } catch(e) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Failed to load</div></div>`;
+  }
+}
+
+window.openWithdraw = function() {
+  const bal = window._state.userData?.walletBalance || 0;
+  if(bal < 100) {
+    showToast('Minimum withdrawal is ৳100. Your balance is ৳'+bal.toFixed(2),'error');
+    return;
+  }
+  document.getElementById('wd-amount').value = '';
+  document.getElementById('wd-phone').value = '';
+  document.getElementById('overlay-withdraw').classList.add('active');
+};
+
+window.selectWdMethod = function(method, btn) {
+  window._state.wdMethod = method;
+  document.querySelectorAll('#overlay-withdraw .pay-method-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+};
+
+window.submitWithdraw = async function() {
+  const uid = window._state.currentUser?.uid;
+  const u = window._state.userData;
+  const amount = parseFloat(document.getElementById('wd-amount').value);
+  const phone = document.getElementById('wd-phone').value.trim();
+
+  if(!amount || amount < 100) { showToast('Minimum withdrawal is ৳100','error'); return; }
+  if(amount > (u?.walletBalance||0)) { showToast('Insufficient balance','error'); return; }
+  if(!phone) { showToast('Enter your phone number','error'); return; }
+
+  try {
+    await addDoc(collection(db,'withdrawalRequests'), {
+      userId: uid,
+      userName: u.name,
+      amount,
+      method: window._state.wdMethod,
+      phoneNumber: phone,
+      status: 'pending',
+      requestedAt: serverTimestamp()
+    });
+    await addDoc(collection(db,'notifications',uid,'items'), {
+      type:'withdrawal_pending',
+      title:'Withdrawal Requested ⏳',
+      body:`৳${amount} withdrawal to ${window._state.wdMethod} is pending`,
+      read:false,
+      createdAt:serverTimestamp()
+    });
+    document.getElementById('overlay-withdraw').classList.remove('active');
+    showToast('Withdrawal request submitted! ⏳', 'success', 3000);
+    loadWithdrawHistory();
+  } catch(e) {
+    showToast(e.message, 'error');
+  }
+};
+
+/* ══════════════════════════════════
+   LEADERBOARD
+══════════════════════════════════ */
+async function loadLeaderboard() {
+  document.getElementById('podium-area').innerHTML = '<div class="empty-state"><div class="spinner"></div></div>';
+  document.getElementById('lb-list').innerHTML = '';
+  const uid = window._state.currentUser?.uid;
+
+  try {
+    const snap = await getDocs(query(collection(db,'users'), orderBy('totalEarnings','desc'), limit(20)));
+    const users = [];
+    snap.forEach(d => users.push({id:d.id,...d.data()}));
+
+    if(users.length === 0) {
+      document.getElementById('podium-area').innerHTML = '<div class="empty-state"><div class="empty-icon">🏆</div><div class="empty-title">No rankings yet</div><div class="empty-sub">Earn prizes to appear on the leaderboard!</div></div>';
+      return;
+    }
+
+    // Podium (top 3)
+    const podiumArea = document.getElementById('podium-area');
+    const top3 = users.slice(0,3);
+    // Order: 2nd, 1st, 3rd visually
+    const podiumOrder = top3.length >= 3 ? [top3[1],top3[0],top3[2]] : top3.length === 2 ? [top3[1],top3[0]] : [top3[0]];
+    const podiumClasses = top3.length >= 3 ? ['second','first','third'] : top3.length === 2 ? ['second','first'] : ['first'];
+    const podiumRanks = top3.length >= 3 ? [2,1,3] : top3.length === 2 ? [2,1] : [1];
+    const crowns = ['🥈','🥇','🥉'];
+
+    podiumArea.innerHTML = `<div class="podium">
+      ${podiumOrder.map((u,i) => `
+        <div class="podium-item">
+          <div class="podium-crown">${crowns[i]}</div>
+          <div class="podium-avatar ${podiumClasses[i]}">${getInitials(u.name)}</div>
+          <div class="podium-name">${(u.name||'Player').split(' ')[0]}</div>
+          <div class="podium-earn">৳${u.totalEarnings||0}</div>
+          <div class="podium-base ${podiumClasses[i]}">${podiumRanks[i]}</div>
+        </div>`).join('')}
+    </div><div style="height:16px;"></div>`;
+
+    // List (rank 4+)
+    const lbList = document.getElementById('lb-list');
+    lbList.innerHTML = '';
+    users.slice(3).forEach((u, i) => {
+      const item = document.createElement('div');
+      item.className = 'lb-item' + (u.id === uid ? ' me' : '');
+      item.innerHTML = `
+        <div class="lb-rank">${i+4}</div>
+        <div class="lb-avatar">${getInitials(u.name)}</div>
+        <div class="lb-info">
+          <div class="lb-name">${u.name||'Player'}${u.id===uid?' (You)':''}</div>
+          <div class="lb-uid">UID: ${u.ffUID||'—'}</div>
+        </div>
+        <div class="lb-earn">৳${u.totalEarnings||0}</div>`;
+      lbList.appendChild(item);
+    });
+    if(users.slice(3).length === 0) {
+      lbList.innerHTML = '<div style="padding:16px 20px;text-align:center;color:var(--text2);font-size:14px;">Top 3 players shown above</div>';
+    }
+  } catch(e) {
+    document.getElementById('podium-area').innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Failed to load</div><div class="empty-sub">${e.message}</div></div>`;
+  }
+}
+
+/* ══════════════════════════════════
+   PROFILE
+══════════════════════════════════ */
+function loadProfile() { refreshUserUI(); }
+
+window.openEditProfile = function() {
+  const u = window._state.userData;
+  document.getElementById('edit-name').value = u?.name || '';
+  document.getElementById('edit-ffuid').value = u?.ffUID || '';
+  openModal('modal-edit-profile');
+};
+
+window.saveProfile = async function() {
+  const uid = window._state.currentUser?.uid;
+  const name = document.getElementById('edit-name').value.trim();
+  const ffUID = document.getElementById('edit-ffuid').value.trim();
+  if(!name) { showToast('Name cannot be empty','error'); return; }
+  if(!ffUID || !/^\d+$/.test(ffUID)) { showToast('UID must be numeric','error'); return; }
+  try {
+    await updateDoc(doc(db,'users',uid), { name, ffUID });
+    closeModal('modal-edit-profile');
+    showToast('Profile updated! ✅','success');
+  } catch(e) {
+    showToast(e.message,'error');
+  }
+};
+
+/* ══════════════════════════════════
+   NOTIFICATIONS
+══════════════════════════════════ */
+function listenNotifications(uid) {
+  const q = query(collection(db,'notifications',uid,'items'), orderBy('createdAt','desc'), limit(30));
+  const unsub = onSnapshot(q, (snap) => {
+    let unread = 0;
+    snap.forEach(d => { if(!d.data().read) unread++; });
+    const badge = document.getElementById('notif-badge');
+    if(badge) {
+      badge.style.display = unread > 0 ? 'flex' : 'none';
+      badge.textContent = unread > 9 ? '9+' : unread;
+    }
+  });
+  window._state.listeners.push(unsub);
+}
+
+window.navToNotifications = async function() {
+  const uid = window._state.currentUser?.uid;
+  if(!uid) return;
+  const container = document.getElementById('notif-list');
+  container.innerHTML = '<div class="empty-state"><div class="spinner"></div></div>';
+  openModal('modal-notifications');
+
+  try {
+    const snap = await getDocs(query(collection(db,'notifications',uid,'items'), orderBy('createdAt','desc'), limit(30)));
+    const items = [];
+    snap.forEach(d => items.push({id:d.id,...d.data()}));
+
+    if(items.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-title">No notifications</div><div class="empty-sub">You\'re all caught up!</div></div>';
+      return;
+    }
+
+    const icons = { join_confirmed:'✅', payment_pending:'⏳', room_published:'🔑', prize_credited:'💰', tournament_soon:'⏰', withdrawal_pending:'⏳', withdrawal_approved:'✅', default:'🔔' };
+    container.innerHTML = '';
+    for(const n of items) {
+      const item = document.createElement('div');
+      item.className = 'notif-item' + (!n.read?' unread':'');
+      item.innerHTML = `
+        <div class="notif-icon">${icons[n.type]||icons.default}</div>
+        <div class="notif-content">
+          <div class="notif-title">${n.title||'Notification'}</div>
+          <div class="notif-body">${n.body||''}</div>
+          <div class="notif-time">${timeAgo(n.createdAt)}</div>
+        </div>
+        ${!n.read?'<div class="unread-dot"></div>':''}`;
+      container.appendChild(item);
+
+      // Mark as read
+      if(!n.read) {
+        updateDoc(doc(db,'notifications',uid,'items',n.id), {read:true}).catch(()=>{});
+      }
+    }
+  } catch(e) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Failed to load</div></div>`;
+  }
+};
+
+/* ══════════════════════════════════
+   CONFIRM DIALOG
+══════════════════════════════════ */
+window.showConfirm = function(title, body, callback) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-body').textContent = body;
+  window._state.confirmCallback = callback;
+  document.getElementById('confirm-dialog').classList.add('active');
+};
+window.cancelConfirm = function() {
+  document.getElementById('confirm-dialog').classList.remove('active');
+  window._state.confirmCallback = null;
+};
+window.confirmOk = function() {
+  document.getElementById('confirm-dialog').classList.remove('active');
+  if(window._state.confirmCallback) {
+    window._state.confirmCallback();
+    window._state.confirmCallback = null;
+  }
+};
+
+/* ══════════════════════════════════
+   COPY
+══════════════════════════════════ */
+window.copyText = function(text, label) {
+  navigator.clipboard?.writeText(text).then(() => {
+    showToast(`${label} copied!`, 'success', 1500);
+  }).catch(() => {
+    // Fallback
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.style.position = 'fixed'; el.style.opacity = '0';
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    showToast(`${label} copied!`, 'success', 1500);
+  });
+};
+
+/* ══════════════════════════════════
+   SPLASH → LOGIN
+══════════════════════════════════ */
+setTimeout(() => {
+  // onAuthStateChanged will handle routing
+  // If no user after splash, go to login
+}, 2200);
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    if(!window._state.currentUser) {
+      navTo('login');
+    }
+  }, 2500);
+});
+
+</script>
+</body>
+</html>
